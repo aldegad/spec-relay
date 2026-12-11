@@ -1,0 +1,53 @@
+app:
+  id: ari:cloud:ecosystem::app/3504d2d6-f7bb-4787-ab2c-5eed70fbf9bd
+  runtime:
+    name: nodejs24.x
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+modules:
+  jira:globalPage:
+    - key: spec-relay-page
+      title: Spec Relay
+      resource: review-ui
+      render: native
+      resolver:
+        function: review-ui-resolver
+  rovo:mcp:
+    - key: spec-relay-mcp
+      name: Spec Relay
+      tools:
+        - check-handoff
+  action:
+    - key: check-handoff
+      name: Check handoff
+      description: Compare PR handoff evidence with the latest approved criteria for a
+        Jira issue.
+      actionVerb: GET
+      function: check-handoff-fn
+      inputs:
+        issueKey:
+          title: Jira issue key
+          description: Issue containing the approved criteria or the specification page ID.
+          type: string
+          required: true
+        evidence:
+          title: PR handoff
+          description: Structured JSON copied from the pull request, including issue key
+            and criteria.
+          type: string
+          required: true
+  function:
+    - key: review-ui-resolver
+      handler: index.handler
+    - key: check-handoff-fn
+      handler: actions.checkHandoff
+resources:
+  - key: review-ui
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - read:page:confluence
