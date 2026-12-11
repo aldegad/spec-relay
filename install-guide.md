@@ -3,12 +3,13 @@
 Spec Relay (`v3.0.0` package, Forge production `2.1.0`, `nodejs24.x`, eligible for the **Runs on Atlassian** program) checks whether a pull request handoff still matches the latest approved acceptance criteria for a Jira issue. Both the Jira Global Page UI and the external Atlassian Forge MCP tool execute the same deterministic comparison function (`reviewHandoff`) using `api.asUser()` with read-only permissions.
 
 - **App ID:** `ari:cloud:ecosystem::app/3504d2d6-f7bb-4787-ab2c-5eed70fbf9bd`
-- **Package / Production Forge Version:** `3.0.0` ([package.json](https://github.com/aldegad/spec-relay/blob/v3.0.0/app/package.json)) / `2.1.0` (Forge `production`, auto-incremented minor version)
+- **Package / Production Forge Version:** `3.0.0` ([package.json](https://github.com/aldegad/spec-relay/blob/v3.0.1/app/package.json)) / `2.1.0` (Forge `production`, auto-incremented minor version)
 - **Permissions (read-only, user-delegated):** `read:jira-work`, `read:page:confluence` (both scopes are always requested in the manifest consent screen; connecting the Confluence product itself is optional via `confluence.required: false`)
 - **Personal Data Storage:** None (`Stores personal data: No`, zero external databases, zero external LLM or API calls)
 - **Atlassian Forge MCP Endpoint:** `https://mcp.atlassian.com/forge/3504d2d6-f7bb-4787-ab2c-5eed70fbf9bd`
 - **Discovered MCP Tool Name:** `check-handoff`
-- **External Agent Skill (MIT License):** [skills/spec-relay-review/SKILL.md](https://github.com/aldegad/spec-relay/blob/v3.0.0/skills/spec-relay-review/SKILL.md)
+- **Demo:** [Watch Codex check the SHIP-1 handoff](https://youtu.be/3UwncffHC9A).
+- **External Agent Skill (MIT License):** [skills/spec-relay-review/SKILL.md](https://github.com/aldegad/spec-relay/blob/v3.0.1/skills/spec-relay-review/SKILL.md)
 
 ---
 
@@ -22,7 +23,7 @@ You need **Site Administrator** access on an Atlassian Cloud site (including any
 
 2. Choose your target site and select products:
    - **Jira + Confluence setup (recommended and verified):** Install on both **Jira** (`required: true`) and **Confluence** (`required: false`) on the same site so Spec Relay can verify both Jira-description criteria and linked `source: confluence:<pageId>` specifications.
-   - **Jira-only configuration (verified on a standalone Jira-only site):** [manifest.yml](https://github.com/aldegad/spec-relay/blob/v3.0.0/app/manifest.yml) declares Confluence as optional (`confluence.required: false`). Standalone External Sharing installation is verified live on a separate Jira-only Atlassian Cloud site (`kumalab-jira-check.atlassian.net`, no Confluence provisioned): the product chooser accepts Jira alone with Confluence unchecked, the permissions screen lists only the two read-only scopes (`View Jira issue data` / `read:jira-work` and `View pages` / `read:page:confluence`), `Try an example` runs on an empty site with zero issues (`Changed` -> `Aligned (doc version updated)`), and both **Load starter from issue** and **Live Jira -> Check handoff** (`source: jira:KAN-1`, `Changed` -> `Aligned`, absolute `https://kumalab-jira-check.atlassian.net/browse/KAN-1` links) succeed with zero Confluence calls.
+   - **Jira-only configuration (verified on a standalone Jira-only site):** [manifest.yml](https://github.com/aldegad/spec-relay/blob/v3.0.1/app/manifest.yml) declares Confluence as optional (`confluence.required: false`). Standalone External Sharing installation is verified live on a separate Jira-only Atlassian Cloud site (`kumalab-jira-check.atlassian.net`, no Confluence provisioned): the product chooser accepts Jira alone with Confluence unchecked, the permissions screen lists only the two read-only scopes (`View Jira issue data` / `read:jira-work` and `View pages` / `read:page:confluence`), `Try an example` runs on an empty site with zero issues (`Changed` -> `Aligned (doc version updated)`), and both **Load starter from issue** and **Live Jira -> Check handoff** (`source: jira:KAN-1`, `Changed` -> `Aligned`, absolute `https://kumalab-jira-check.atlassian.net/browse/KAN-1` links) succeed with zero Confluence calls.
 3. Review the two read-only manifest scopes (`read:jira-work` and `read:page:confluence` — both are always requested at install time) and complete the installation.
 4. In Jira, open **Apps -> Spec Relay** from the left sidebar (or top Apps menu) and grant user access if prompted.
 
@@ -125,11 +126,12 @@ Installing a Forge app does not automatically expose its MCP tools to external a
    ```text
    https://mcp.atlassian.com/forge/3504d2d6-f7bb-4787-ab2c-5eed70fbf9bd
    ```
-2. The endpoint serves RFC 9728 Protected Resource Metadata at:
+   MCP clients send requests by HTTP POST. A browser address-bar visit sends a GET and displays 404 (Not Found).
+2. Read the supported OAuth scopes in the RFC 9728 resource metadata:
    ```text
    https://mcp.atlassian.com/.well-known/oauth-protected-resource/forge/3504d2d6-f7bb-4787-ab2c-5eed70fbf9bd
    ```
-3. Complete the Atlassian OAuth 2.1 consent prompt, select your installed site, and accept access.
+3. Configure your client to request the 16 advertised scopes that do not start with `write:`. Select your installed site in Atlassian’s consent screen and confirm it says **Read and Search**. Requesting just `read:jira-work` and `read:page:confluence` can fail after consent with `invalid_request`. Omitting the scope can add Write to the prompt. These are gateway permissions. Spec Relay’s Forge manifest declares those two read scopes and its tool is read-only.
 4. Call `tools/list`. Confirm the server discovers **1 tool**:
    - **Name:** `check-handoff`
    - **Annotations:** `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`
@@ -144,8 +146,8 @@ Installing a Forge app does not automatically expose its MCP tools to external a
 
 To guide third-party coding agents to discover and invoke `check-handoff` consistently without re-implementing verdict logic in prompts, install the MIT-licensed skill included with the project:
 
-- Skill file: [skills/spec-relay-review/SKILL.md](https://github.com/aldegad/spec-relay/blob/v3.0.0/skills/spec-relay-review/SKILL.md)
-- License: [skills/spec-relay-review/LICENSE](https://github.com/aldegad/spec-relay/blob/v3.0.0/skills/spec-relay-review/LICENSE) (MIT)
+- Skill file: [skills/spec-relay-review/SKILL.md](https://github.com/aldegad/spec-relay/blob/v3.0.1/skills/spec-relay-review/SKILL.md)
+- License: [skills/spec-relay-review/LICENSE](https://github.com/aldegad/spec-relay/blob/v3.0.1/skills/spec-relay-review/LICENSE) (MIT)
 
 The skill instructs the agent to preserve author-supplied evidence fields, call `check-handoff` with `issueKey` and JSON-string `evidence`, label PR references as `author-supplied`, and surface `Cannot verify` recovery steps faithfully.
 
